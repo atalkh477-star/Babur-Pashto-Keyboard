@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ps" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#071b16">
+<title>Babur Pashto Keyboard Pro</title>
+<style>
+:root{--accent:#20b486;--bg:#091713;--panel:#10251e;--key:#1b382e;--ink:#f4fff9;--muted:#a9c7b9;--line:#315548}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#173d2e,var(--bg) 55%);color:var(--ink);font-family:Arial,Tahoma,sans-serif;min-height:100vh;padding:12px}
+.app{max-width:720px;margin:auto}.hero{text-align:center;padding:18px 8px 15px}.crown{font-size:27px}.brand{font-size:34px;letter-spacing:2px;color:#70e0b6;font-weight:900;margin:4px}.tag{font-size:13px;color:var(--muted)}
+.card{background:linear-gradient(145deg,rgba(23,55,43,.97),rgba(12,32,25,.98));border:1px solid var(--line);border-radius:18px;padding:14px;margin:11px 0;box-shadow:0 8px 24px #0003}
+.section{font-size:13px;color:#bfe8d5;font-weight:bold;margin-bottom:11px;display:flex;justify-content:space-between;align-items:center}
+.tabs,.toolbar,.suggestions,.themes,.wallpapers{display:flex;gap:7px;flex-wrap:wrap}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+.tab,.tool,.chip,.theme,.wall,.action{border:1px solid #456b5a;background:#1c3a2e;border-radius:11px;padding:10px 12px}
+.tab{flex:1;font-weight:bold}.tab.active,.action.primary{background:var(--accent);border-color:var(--accent);color:#06251a}
+#editor{width:100%;min-height:112px;resize:vertical;border-radius:13px;border:2px solid var(--accent);background:#f7fff9;color:#15251d;padding:13px;font:20px/1.6 Arial,Tahoma,sans-serif;outline:none}
+.toolbar{margin-top:9px}.tool{flex:1;min-width:75px;font-size:13px}
+.suggestions{min-height:42px;align-items:center;margin:9px 0 4px}.suggestions button{background:#244b3b;border:1px solid #4b8067;border-radius:9px;padding:8px 13px;color:#eafff3}
+.keyboard{padding:9px 5px;border-radius:15px;background:linear-gradient(135deg,#123c2c,#244a3b);background-size:cover;background-position:center}
+.keyrow{display:flex;gap:4px;justify-content:center;margin:5px 0;direction:ltr}
+.key{flex:1;min-width:0;min-height:46px;border-radius:8px;background:var(--key);box-shadow:0 3px 0 #06120d;color:#fff;font-size:clamp(14px,4vw,21px);padding:4px 1px}
+.key:active,.tab:active,.tool:active{filter:brightness(1.35);transform:translateY(1px)}
+.key.special{background:#345c49;font-size:12px;flex:1.45}.key.space{flex:4;font-size:12px}.key.enter{background:var(--accent);color:#052318;flex:1.5}
+.theme,.wall{width:calc(25% - 6px);height:48px;padding:0}.wall{height:62px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.phrase{display:flex;align-items:center;gap:8px;text-align:right;width:100%;background:#19382c;border:1px solid #345e49;border-radius:11px;padding:10px}
+.phrase span{flex:1;line-height:1.5}.phrase small{display:block;color:var(--muted);font-size:11px}
+.phrase button{background:#2c654d;padding:8px;border-radius:8px}
+input,select{background:#f7fff9;color:#17251d;border:0;border-radius:9px;padding:10px;min-width:0}
+.addrow{display:flex;gap:7px}.addrow input{flex:1;width:60%}
+.small{font-size:12px;color:var(--muted);line-height:1.6}.hidden{display:none!important}
+.footer{text-align:center;color:var(--muted);font-size:12px;line-height:2;padding:18px 4px}.footer strong{color:#70e0b6}
+@media(max-width:390px){body{padding:7px}.card{padding:10px}.key{min-height:42px}.brand{font-size:29px}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="hero">
+ <div class="crown">👑</div><div class="brand">BABUR</div>
+ <div class="tag">PASHTO · ENGLISH · DARI · ISLAMIC</div>
+ <div class="tag">Premium Smart Keyboard</div>
+</header>
+
+<section class="card">
+ <div class="section"><span>🌐 ژبه وټاکئ</span><span id="langName">پښتو</span></div>
+ <div class="tabs" id="languageTabs">
+  <button class="tab active" data-lang="ps">پښتو</button>
+  <button class="tab" data-lang="en">English</button>
+  <button class="tab" data-lang="fa">دری</button>
+ </div>
+ <textarea id="editor" dir="rtl" placeholder="دلته خپل متن ولیکئ..."></textarea>
+ <div class="section" style="margin:12px 0 5px"><span>✨ هوښیار وړاندیزونه</span><span class="small">کلمه وټاکئ</span></div>
+ <div class="suggestions" id="suggestions"><span class="small">د لیکلو پر مهال به اړوندې کلمې ښکاره شي.</span></div>
+ <div class="toolbar">
+  <button class="tool" id="copyBtn">📋 کاپي</button>
+  <button class="tool" id="shareBtn">↗ شریکول</button>
+  <button class="tool" id="clearBtn">🗑 پاکول</button>
+ </div>
+</section>
+
+<section class="card">
+ <div class="section"><span>⌨️ BABUR KEYBOARD</span><span class="small">د تڼیو په کېکاږلو متن ولیکئ</span></div>
+ <div class="keyboard" id="keyboard"></div>
+ <div class="toolbar" style="margin-top:12px">
+  <button class="tool" id="islamBtn">🌙 اسلامي عبارتونه</button>
+  <button class="tool" id="emojiBtn">😊 Emoji</button>
+ </div>
+</section>
+
+<section class="card hidden" id="islamPanel">
+ <div class="section"><span>🌙 اسلامي عبارتونه</span><button class="tool" id="closeIslam">✕ بندول</button></div>
+ <div class="grid2" id="islamList"></div>
+ <p class="small">پر عبارت کلیک وکړئ؛ بشپړ متن به لیکنې ته ورزیات شي.</p>
+</section>
+
+<section class="card hidden" id="emojiPanel">
+ <div class="section"><span>😊 Emoji</span><button class="tool" id="closeEmoji">✕</button></div>
+ <div class="suggestions" id="emojiList"></div>
+</section>
+
+<section class="card">
+ <div class="section"><span>🎨 Themes</span><span class="small">د خوښې رنګ وټاکئ</span></div>
+ <div class="themes" id="themes">
+  <button class="theme" title="Emerald" style="background:linear-gradient(135deg,#071b16,#20b486)" data-accent="#20b486" data-bg="#091713" data-key="#1b382e"></button>
+  <button class="theme" title="Royal Purple" style="background:linear-gradient(135deg,#211331,#a66bdb)" data-accent="#b987ed" data-bg="#160e20" data-key="#38264b"></button>
+  <button class="theme" title="Ocean Blue" style="background:linear-gradient(135deg,#0a1b35,#3d91e8)" data-accent="#55aaff" data-bg="#081426" data-key="#1d385b"></button>
+  <button class="theme" title="Ruby" style="background:linear-gradient(135deg,#2c1019,#df526e)" data-accent="#f16b85" data-bg="#1c0b12" data-key="#49202d"></button>
+  <button class="theme" title="Gold" style="background:linear-gradient(135deg,#2b210d,#d6a83e)" data-accent="#e5bd58" data-bg="#191407" data-key="#4a3a19"></button>
+  <button class="theme" title="Rose" style="background:linear-gradient(135deg,#351b2b,#e18bb8)" data-accent="#ef9bc8" data-bg="#21121d" data-key="#4c2b40"></button>
+  <button class="theme" title="Slate" style="background:linear-gradient(135deg,#18232b,#8396a5)" data-accent="#9db5c5" data-bg="#111a20" data-key="#303f49"></button>
+  <button class="theme" title="Light" style="background:linear-gradient(135deg,#eaf7ef,#65b78a)" data-accent="#168b58" data-bg="#dceee3" data-key="#b8d7c3"></button>
+ </div>
+</section>
+
+<section class="card">
+ <div class="section"><span>🖼️ Keyboard Wallpapers</span><span class="small">د کیبورډ شالید</span></div>
+ <div class="wallpapers" id="wallpapers">
+  <button class="wall" style="background:linear-gradient(135deg,#061a13,#1e956b)" data-wall="linear-gradient(135deg,#061a13,#1e956b)"></button>
+  <button class="wall" style="background:linear-gradient(135deg,#180c2d,#8745a7)" data-wall="linear-gradient(135deg,#180c2d,#8745a7)"></button>
+  <button class="wall" style="background:linear-gradient(135deg,#071c3a,#277ec0)" data-wall="linear-gradient(135deg,#071c3a,#277ec0)"></button>
+  <button class="wall" style="background:linear-gradient(135deg,#2b0d16,#b84258)" data-wall="linear-gradient(135deg,#2b0d16,#b84258)"></button>
+  <button class="wall" style="background:linear-gradient(135deg,#171717,#656565)" data-wall="linear-gradient(135deg,#171717,#656565)"></button>
+  <button class="wall" style="background:linear-gradient(135deg,#28200b,#c49a35)" data-wall="linear-gradient(135deg,#28200b,#c49a35)"></button>
+  <button class="wall" style="background:linear-gradient(135deg,#fff0d8,#c78f6b)" data-wall="linear-gradient(135deg,#fff0d8,#c78f6b)"></button>
+  <button class="wall" style="background:linear-gradient(135deg,#e4f4ec,#7abf9a)" data-wall="linear-gradient(135deg,#e4f4ec,#7abf9a)"></button>
+ </div>
+ <p class="small">په دې نمونه کې رنګین شالیدونه شته؛ د خپل عکس Wallpaper ټاکل به په راتلونکې نسخه کې ورزیات شي.</p>
+</section>
+
+<section class="card">
+ <div class="section"><span>📚 زما شخصي قاموس</span><span class="small">خپلې کلمې ورزیاتې کړئ</span></div>
+ <div class="addrow"><input id="customWord" placeholder="نوې کلمه ولیکئ"><button class="action primary" id="addWord">زیاتول</button></div>
+ <div class="suggestions" id="customWords"></div>
+ <p class="small">ستاسې زیاتې شوې کلمې په همدې براوزر کې ساتل کېږي.</p>
+</section>
+
+<section class="card" style="text-align:center">
+ <div class="section" style="justify-content:center">👤 د جوړوونکي معلومات · DESIGNER</div>
+ <div style="font-size:21px;font-weight:800;color:#70e0b6;margin:8px 0">Ayoub Khan Babur</div>
+ <div class="toolbar" style="justify-content:center">
+  <a class="tool" href="https://wa.me/9376447395" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">💬 WhatsApp: 0764473495</a>
+  <a class="tool" href="mailto:atalkh477@gmail.com" style="text-decoration:none;color:inherit">✉️ Email: atalkh477@gmail.com</a>
+ </div>
+</section>
+<footer class="footer">
+ <strong>👑 BABUR PASHTO KEYBOARD</strong><br>
+ Designed by Ayoub Khan Babur<br>
+ © 2026 Babur Keyboard
+</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const editor=$('#editor');
+let lang='ps',shift=false;
+const layouts={
+ ps:['ض ص ث ق ف غ ع ه خ ح ج','ش س ی ب ل ا ت ن م ک ګ','ظ ط ز ر ړ د ډ پ و چ','ځ څ ښ ږ ټ ڼ ې ۍ ئ ء'],
+ en:['q w e r t y u i o p','a s d f g h j k l','z x c v b n m'],
+ fa:['ض ص ث ق ف غ ع ه خ ح ج','ش س ی ب ل ا ت ن م ک گ','ظ ط ز ر ذ د پ و چ ژ','آ ء ئ ی ه ۆ']
+};
+const dictionaries={
+ ps:['سلام','سلامونه','السلام علیکم','وعلیکم السلام','مننه','مهرباني','ښه','څنګه','یاست','زه','تاسو','غواړم','کتاب','پښتو','افغانستان','الله','الحمد لله','ان شاء الله','ډېر','ورځ','شپه','ملګری','ښوونځی','زده کړه','روغتیا','کورنۍ','بریالی','مهرباني وکړئ'],
+ en:['hello','help','how','are','you','thanks','thank','please','good','morning','evening','today','tomorrow','beautiful','keyboard','language','friend','welcome','yes','no','world','love'],
+ fa:['سلام','سلامت','سلامتی','خوب','چطور','هستید','من','شما','تشکر','لطفا','بسیار','خوبی','دوست','کتاب','افغانستان','خدا','ان شاء الله','الحمد لله','روز','شب']
+};
+const islamic=[
+['﷽','بسم الله الرحمن الرحیم','د الله په نوم چې ډېر مهربان او رحم کوونکی دی'],
+['ﷺ','صلی الله علیه وسلم','د رسول الله ﷺ لپاره بشپړ درود'],
+['ؓ','رضي الله عنه','د نارینه صحابي لپاره د دعا عبارت'],
+['ؓ','رضي الله عنها','د ښځینه صحابیه لپاره د دعا عبارت'],
+['رضي الله عنهم','رضي الله عنهم','د جمع صحابه‌وو لپاره'],
+['ؒ','رحمه الله','د عالم او نېک انسان لپاره'],
+['ﷻ','سبحانه وتعالی','د الله تعالی د تعظیم عبارت'],
+['الحمد لله','الحمد لله رب العالمین','د الله تعالی ستاینه'],
+['سبحان الله','سبحان الله وبحمده','د الله پاکي بیانول'],
+['الله اکبر','الله اکبر','الله تر هر څه لوی دی'],
+['أستغفر الله','أستغفر الله ربي من كل ذنب وأتوب إليه','له الله څخه بښنه غوښتل'],
+['لا إله إلا الله','لا إله إلا الله محمد رسول الله','کلمه طیبه'],
+['إن شاء الله','إن شاء الله','که د الله خوښه وي'],
+['ما شاء الله','ما شاء الله تبارك الله','د الله په اراده'],
+['جزاك الله خيراً','جزاك الله خيراً','الله دې غوره اجر درکړي'],
+['آمین','آمين يا رب العالمين','د دعا په پای کې'],
+['اللهم صل وسلم','اللهم صل على محمد وعلى آل محمد','پر رسول الله ﷺ درود'],
+['إنا لله','إنا لله وإنا إليه راجعون','د مصیبت پر مهال د استرجاع عبارت'],
+['بارك الله فيك','بارك الله فيك','الله دې برکت درکړي'],
+['السلام عليكم','السلام عليكم ورحمة الله وبركاته','اسلامي سلام']
+];
+function insertText(text){
+ const a=editor.selectionStart,b=editor.selectionEnd;
+ editor.setRangeText(text,a,b,'end');editor.focus();updateSuggestions();
+}
+function getLastToken(){
+ const v=editor.value.slice(0,editor.selectionStart);
+ return (v.match(/[\p{L}\p{M}]+$/u)||[''])[0];
+}
+function updateSuggestions(){
+ const box=$('#suggestions');box.innerHTML='';
+ const token=getLastToken().toLocaleLowerCase();
+ const custom=JSON.parse(localStorage.getItem('baburWords')||'[]');
+ let pool=[...custom,...dictionaries[lang]];
+ let matches=token?pool.filter(w=>w.toLocaleLowerCase().startsWith(token)&&w.toLocaleLowerCase()!==token):[];
+ if(token && matches.length===0 && token.length>=2){
+   matches=pool.filter(w=>w.toLocaleLowerCase().includes(token)&&w.toLocaleLowerCase()!==token);
+ }
+ if(!token){
+  matches=lang==='ps'?['سلام','مننه','الحمد لله']:lang==='en'?['hello','thanks','please']:['سلام','تشکر','لطفا'];
+ }
+ [...new Set(matches)].slice(0,5).forEach(word=>{
+  const b=document.createElement('button');b.textContent=word;
+  b.onclick=()=>{const v=editor.value,a=editor.selectionStart;const start=a-token.length;editor.setRangeText(word+' ',start,a,'end');editor.focus();updateSuggestions();};
+  box.appendChild(b);
+ });
+ if(!box.children.length){const s=document.createElement('span');s.className='small';s.textContent='اوس مهال وړاندیز نشته؛ کلمه خپل قاموس ته ورزیاته کړئ.';box.appendChild(s);}
+}
+function renderKeyboard(){
+ const board=$('#keyboard');board.innerHTML='';
+ layouts[lang].forEach(row=>{
+  const r=document.createElement('div');r.className='keyrow';
+  row.split(' ').forEach(ch=>{
+   const b=document.createElement('button');b.className='key';b.textContent=shift?ch.toUpperCase():ch;
+   b.onclick=()=>insertText(shift?ch.toUpperCase():ch);r.appendChild(b);
+  });board.appendChild(r);
+ });
+ const r=document.createElement('div');r.className='keyrow';
+ const keys=[
+  ['⇧','special',()=>{shift=!shift;renderKeyboard();}],
+  ['؟۱۲۳','special',()=>insertText('۱۲۳')],
+  ['🌐','special',cycleLang],
+  ['فاصله','space',()=>insertText(' ')],
+  ['⌫','special',backspace],
+  ['↵','enter',()=>insertText('\n')]
+ ];
+ keys.forEach(([label,cls,fn])=>{const b=document.createElement('button');b.className='key '+cls;b.textContent=label;b.onclick=fn;r.appendChild(b);});
+ board.appendChild(r);
+}
+function backspace(){
+ const a=editor.selectionStart,b=editor.selectionEnd;
+ if(a!==b)editor.setRangeText('',a,b,'end');
+ else if(a>0){let start=a-1;const prev=editor.value.charCodeAt(a-1);if(prev>=0xDC00&&prev<=0xDFFF)start--;editor.setRangeText('',start,a,'end');}
+ editor.focus();updateSuggestions();
+}
+function setLang(l){
+ lang=l;$('#langName').textContent={ps:'پښتو',en:'English',fa:'دری'}[l];
+ editor.dir=l==='en'?'ltr':'rtl';editor.placeholder={ps:'دلته خپل متن ولیکئ...',en:'Type your text here...',fa:'متن خود را اینجا بنویسید...'}[l];
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.lang===l));
+ renderKeyboard();updateSuggestions();
+}
+function cycleLang(){setLang(({ps:'en',en:'fa',fa:'ps'})[lang]);}
+function showIslam(){
+ const box=$('#islamList');box.innerHTML='';
+ islamic.forEach(([short,full,desc])=>{
+  const row=document.createElement('div');row.className='phrase';
+  const span=document.createElement('span');span.textContent=full;
+  const small=document.createElement('small');small.textContent=desc;span.appendChild(small);
+  const btn=document.createElement('button');btn.textContent='＋';btn.title='متن ورزیات کړئ';btn.onclick=()=>insertText(full+' ');
+  row.append(span,btn);box.appendChild(row);
+ });
+}
+$('#languageTabs').addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(b)setLang(b.dataset.lang);});
+editor.addEventListener('input',updateSuggestions);
+editor.addEventListener('click',updateSuggestions);
+$('#copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(editor.value);alert('متن کاپي شو.');}catch(e){editor.select();alert('متن انتخاب شو؛ Copy یې کړئ.');}};
+$('#shareBtn').onclick=async()=>{if(navigator.share){try{await navigator.share({text:editor.value});}catch(e){}}else{try{await navigator.clipboard.writeText(editor.value);alert('متن کاپي شو.');}catch(e){editor.select();}}};
+$('#clearBtn').onclick=()=>{editor.value='';editor.focus();updateSuggestions();};
+$('#islamBtn').onclick=()=>{$('#islamPanel').classList.toggle('hidden');showIslam();};
+$('#closeIslam').onclick=()=>$('#islamPanel').classList.add('hidden');
+$('#emojiBtn').onclick=()=>$('#emojiPanel').classList.toggle('hidden');
+$('#closeEmoji').onclick=()=>$('#emojiPanel').classList.add('hidden');
+'😀 😍 ❤️ 🌹 🌙 🤲 🕌 📖 ⭐ 😊 😂 👍 🙏 ✨'.split(' ').forEach(e=>{const b=document.createElement('button');b.textContent=e;b.onclick=()=>insertText(e);$('#emojiList').appendChild(b);});
+$('#themes').addEventListener('click',e=>{const b=e.target.closest('[data-accent]');if(!b)return;const s=document.documentElement.style;s.setProperty('--accent',b.dataset.accent);s.setProperty('--bg',b.dataset.bg);s.setProperty('--key',b.dataset.key);document.body.style.background=b.dataset.bg;localStorage.setItem('baburTheme',JSON.stringify(b.dataset));});
+$('#wallpapers').addEventListener('click',e=>{const b=e.target.closest('[data-wall]');if(b){$('#keyboard').style.background=b.dataset.wall;localStorage.setItem('baburWall',b.dataset.wall);}});
+function drawCustom(){
+ const box=$('#customWords');box.innerHTML='';
+ const words=JSON.parse(localStorage.getItem('baburWords')||'[]');
+ words.forEach((w,i)=>{const b=document.createElement('button');b.className='chip';b.textContent=w+' ×';b.onclick=()=>{words.splice(i,1);localStorage.setItem('baburWords',JSON.stringify(words));drawCustom();updateSuggestions();};box.appendChild(b);});
+}
+$('#addWord').onclick=()=>{const input=$('#customWord'),w=input.value.trim();if(!w)return;const words=JSON.parse(localStorage.getItem('baburWords')||'[]');if(!words.includes(w))words.push(w);localStorage.setItem('baburWords',JSON.stringify(words));input.value='';drawCustom();updateSuggestions();};
+const savedTheme=localStorage.getItem('baburTheme');if(savedTheme){const t=JSON.parse(savedTheme),s=document.documentElement.style;s.setProperty('--accent',t.accent);s.setProperty('--bg',t.bg);s.setProperty('--key',t.key);document.body.style.background=t.bg;}
+const savedWall=localStorage.getItem('baburWall');if(savedWall)$('#keyboard').style.background=savedWall;
+renderKeyboard();updateSuggestions();drawCustom();showIslam();
+</script>
+</body>
+</html>
