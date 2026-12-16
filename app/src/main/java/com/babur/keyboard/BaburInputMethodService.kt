@@ -146,8 +146,7 @@ class BaburInputMethodService : InputMethodService() {
             }
             keys.forEach { key ->
                 val label = if (shifted && key.length == 1) key.uppercase() else key
-                line.addView(keyView(label) { commit(label) }, LinearLayout.LayoutParams(0, 0, 1f).apply {
-                    height = 0
+                line.addView(keyView(label) { commit(label) }, LinearLayout.LayoutParams(0, -1, 1f).apply {
                     setMargins(dp(2), dp(2), dp(2), dp(2))
                 })
             }
