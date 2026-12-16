@@ -175,24 +175,51 @@ function getLastToken(){
  const v=editor.value.slice(0,editor.selectionStart);
  return (v.match(/[\p{L}\p{M}]+$/u)||[''])[0];
 }
+function readLearnedWords(){
+ try{return JSON.parse(localStorage.getItem('baburLearnedWords')||'{}');}
+ catch(e){return {};}
+}
+function learnCompletedWord(){
+ const pos=editor.selectionStart;
+ if(pos<1)return;
+ const typed=editor.value.slice(0,pos);
+ if(!/[\\s،؛,.!?؟]$/.test(typed))return;
+ const found=typed.slice(0,-1).match(/[\\p{L}\\p{M}]+$/u);
+ if(!found)return;
+ const word=found[0].trim();
+ if(word.length<2)return;
+ const learned=readLearnedWords();
+ const key=lang;
+ learned[key]=learned[key]||{};
+ const old=learned[key][word]||0;
+ learned[key][word]=Math.min(old+1,1000);
+ try{localStorage.setItem('baburLearnedWords',JSON.stringify(learned));}catch(e){}
+}
 function updateSuggestions(){
  const box=$('#suggestions');box.innerHTML='';
  const token=getLastToken().toLocaleLowerCase();
  const custom=JSON.parse(localStorage.getItem('baburWords')||'[]');
- let pool=[...custom,...dictionaries[lang]];
+ const learned=readLearnedWords()[lang]||{};
+ const pool=[...new Set([...custom,...Object.keys(learned),...dictionaries[lang]])];
  let matches=token?pool.filter(w=>w.toLocaleLowerCase().startsWith(token)&&w.toLocaleLowerCase()!==token):[];
  if(token && matches.length===0 && token.length>=2){
-   matches=pool.filter(w=>w.toLocaleLowerCase().includes(token)&&w.toLocaleLowerCase()!==token);
+  matches=pool.filter(w=>w.toLocaleLowerCase().includes(token)&&w.toLocaleLowerCase()!==token);
  }
  if(!token){
   matches=lang==='ps'?['سلام','مننه','الحمد لله']:lang==='en'?['hello','thanks','please']:['سلام','تشکر','لطفا'];
  }
- [...new Set(matches)].slice(0,5).forEach(word=>{
+ matches=[...new Set(matches)].sort((a,b)=>(learned[b]||0)-(learned[a]||0));
+ matches.slice(0,3).forEach(word=>{
   const b=document.createElement('button');b.textContent=word;
-  b.onclick=()=>{const v=editor.value,a=editor.selectionStart;const start=a-token.length;editor.setRangeText(word+' ',start,a,'end');editor.focus();updateSuggestions();};
+  b.onclick=()=>{
+   const a=editor.selectionStart;
+   const start=Math.max(0,a-getLastToken().length);
+   editor.setRangeText(word+' ',start,a,'end');
+   editor.focus();updateSuggestions();
+  };
   box.appendChild(b);
  });
- if(!box.children.length){const s=document.createElement('span');s.className='small';s.textContent='اوس مهال وړاندیز نشته؛ کلمه خپل قاموس ته ورزیاته کړئ.';box.appendChild(s);}
+ if(!box.children.length){const s=document.createElement('span');s.className='small';s.textContent='اوس مهال وړاندیز نشته؛ کلمه ولیکئ، سیستم به یې زده کړي.';box.appendChild(s);}
 }
 function renderKeyboard(){
  const board=$('#keyboard');board.innerHTML='';
@@ -239,7 +266,7 @@ function showIslam(){
  });
 }
 $('#languageTabs').addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(b)setLang(b.dataset.lang);});
-editor.addEventListener('input',updateSuggestions);
+editor.addEventListener('input',()=>{learnCompletedWord();updateSuggestions();});
 editor.addEventListener('click',updateSuggestions);
 $('#copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(editor.value);alert('متن کاپي شو.');}catch(e){editor.select();alert('متن انتخاب شو؛ Copy یې کړئ.');}};
 $('#shareBtn').onclick=async()=>{if(navigator.share){try{await navigator.share({text:editor.value});}catch(e){}}else{try{await navigator.clipboard.writeText(editor.value);alert('متن کاپي شو.');}catch(e){editor.select();}}};
