@@ -10,6 +10,7 @@ import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.HorizontalScrollView;
+import android.widget.ScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -262,6 +263,7 @@ public class BaburKeyboardService extends InputMethodService {
         addToolButton(toolRow,"حروف",()->{panel="letters";refreshKeys();});
         addToolButton(toolRow,"حرکات",()->{panel="harakat";refreshKeys();});
         addToolButton(toolRow,"عربي کلمې",()->{panel="phrases";refreshKeys();});
+        addToolButton(toolRow,"قاموس",()->{panel="dictionary";refreshKeys();});
         root.addView(toolRow,new LinearLayout.LayoutParams(-1,34));
 
         keyArea = new LinearLayout(this);
@@ -306,6 +308,7 @@ public class BaburKeyboardService extends InputMethodService {
         showSuggestions();
         if(panel.equals("harakat")){addScrollableSection(harakat,42);return;}
         if(panel.equals("phrases")){addScrollableSection(arabicWords,52);return;}
+        if(panel.equals("dictionary")){showBilingualDictionary();return;}
         String[] chars=symbols?digits:lang.equals("ps")?pashto:lang.equals("fa")?dari:english;
         int per=lang.equals("en")?10:10;
         for(int i=0;i<chars.length;i+=per)addKeyRow(chars,i,Math.min(i+per,chars.length),43);
@@ -320,6 +323,41 @@ public class BaburKeyboardService extends InputMethodService {
         keyArea.addView(bottom,new LinearLayout.LayoutParams(-1,dp(44)));
         if(shifted&&lang.equals("en")&&!symbols){ /* visual state; English capitals are applied in key rendering below */ }
     }
+
+    // Displays the offline Pashto-English dictionary as selectable word pairs.
+    private void showBilingualDictionary(){
+        TextView heading=new TextView(this);
+        heading.setText("پښتو  ⇄  English   |   آفلاین قاموس");
+        heading.setTextColor(accent());heading.setTextSize(14);heading.setGravity(Gravity.CENTER);
+        keyArea.addView(heading,new LinearLayout.LayoutParams(-1,dp(32)));
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        String filter=currentWord().trim().toLowerCase(Locale.ROOT);
+        LinkedHashMap<String,String> entries=bilingualDictionary();
+        int shown=0;
+        for(Map.Entry<String,String> entry:entries.entrySet()){
+            String ps=entry.getKey(),en=entry.getValue();
+            if(!filter.isEmpty()&&!ps.toLowerCase(Locale.ROOT).contains(filter)&&!en.toLowerCase(Locale.ROOT).contains(filter))continue;
+            LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);
+            Button left=button(ps,true);left.setTextSize(14);
+            Button right=button(en,true);right.setTextSize(14);
+            left.setOnClickListener(v->commit(ps));
+            right.setOnClickListener(v->commit(en));
+            LinearLayout.LayoutParams lp1=new LinearLayout.LayoutParams(0,dp(38),1);
+            LinearLayout.LayoutParams lp2=new LinearLayout.LayoutParams(0,dp(38),1);
+            lp1.setMargins(dp(2),dp(2),dp(2),dp(2));lp2.setMargins(dp(2),dp(2),dp(2),dp(2));
+            line.addView(left,lp1);line.addView(right,lp2);
+            list.addView(line,new LinearLayout.LayoutParams(-1,dp(42)));
+            if(++shown>=250)break;
+        }
+        if(shown==0){
+            TextView empty=new TextView(this);empty.setText("کلمه پیدا نه شوه. د پښتو یا انګلیسي کلمه ولیکئ.");
+            empty.setTextColor(fg());empty.setGravity(Gravity.CENTER);list.addView(empty);
+        }
+        scroll.addView(list);
+        keyArea.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+    }
+
     private String enterLabel(){int a=getCurrentInputEditorInfo()==null?EditorInfo.IME_ACTION_NONE:getCurrentInputEditorInfo().imeOptions&EditorInfo.IME_MASK_ACTION;return a==EditorInfo.IME_ACTION_SEARCH?"⌕":a==EditorInfo.IME_ACTION_SEND?"➤":a==EditorInfo.IME_ACTION_GO?"Go":"↵";}
     private void addBottomButton(LinearLayout row,String text,Runnable action,int weight){
         Button b=button(text,true);b.setOnClickListener(v->action.run());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(40),weight);lp.setMargins(dp(1),dp(1),dp(1),dp(1));row.addView(b,lp);
