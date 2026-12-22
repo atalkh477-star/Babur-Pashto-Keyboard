@@ -3,5 +3,5 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.babur.keyboard'
     compileSdk 35
-    defaultConfig { applicationId 'com.babur.keyboard'; minSdk 23; targetSdk 28; versionCode 1; versionName '1.0' }
+    defaultConfig { applicationId 'com.babur.keyboard.v2'; minSdk 23; targetSdk 28; versionCode 2; versionName '1.1' }
 }
