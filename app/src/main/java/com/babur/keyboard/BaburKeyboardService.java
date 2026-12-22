@@ -298,6 +298,7 @@ public class BaburKeyboardService extends InputMethodService {
     private void setLang(String l){lang=l;symbols=false;panel="letters";refreshKeys();}
     private void addKeyRow(String[] values,int start,int end,int height){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);
+        if(lang.equals("ps")&&!symbols) row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         for(int i=start;i<end;i++){final String ch=values[i];Button b=button(ch,false);b.setTextSize(ch.length()>2?14:19);
             b.setOnClickListener(v->{commit(ch);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(height),1);lp.setMargins(dp(1),dp(2),dp(1),dp(2));row.addView(b,lp);}
         keyArea.addView(row,new LinearLayout.LayoutParams(-1,dp(height+4)));
