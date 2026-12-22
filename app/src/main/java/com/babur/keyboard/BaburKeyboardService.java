@@ -22,7 +22,7 @@ public class BaburKeyboardService extends InputMethodService {
     private int themeIndex = 0;
     private String lang = "ps", panel = "letters";
     private boolean symbols = false, shifted = false;
-    private final String[] pashto = "ا آ ب پ ت ټ ث ج چ ح خ څ ځ د ډ ذ ر ړ ز ژ ږ س ښ ش ص ض ط ظ ع غ ف ق ک ګ گ ل م ن و ه ة ی ې ي ئ ۍ ے ء".split(" ");
+    private final String[] pashto = "ا آ ب پ ت ټ ث ج چ ح خ څ ځ د ډ ذ ر ړ ږ ز ژ س ښ ش ص ض ط ظ ع غ ف ق ک ګ گ ل م ن و ه ھ ء ی ې ي ئ ۍ ے".split(" ");
     private final String[] dari = "ا آ ب پ ت ث ج چ ح خ د ذ ر ز ژ س ش ص ض ط ظ ع غ ف ق ک گ ل م ن و ه ی ي ء".split(" ");
     private final String[] english = "q w e r t y u i o p a s d f g h j k l z x c v b n m".split(" ");
     private final String[] digits = "1 2 3 4 5 6 7 8 9 0 @ # $ % & * - + ( ) / : ; ! ? ' \" , .".split(" ");
