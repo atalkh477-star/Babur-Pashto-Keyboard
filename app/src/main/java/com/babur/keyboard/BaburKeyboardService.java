@@ -259,7 +259,7 @@ public class BaburKeyboardService extends InputMethodService {
         addToolButton(toolRow,"حروف",()->{panel="letters";refreshKeys();});
         addToolButton(toolRow,"حرکات",()->{panel="harakat";refreshKeys();});
         addToolButton(toolRow,"عربي کلمې",()->{panel="phrases";refreshKeys();});
-        addToolButton(toolRow,"قاموس",()->{panel="dictionary";refreshKeys();});
+        addToolButton(toolRow,"×",()->{panel=panel.equals("dictionary")?"letters":"dictionary";refreshKeys();});
         root.addView(toolRow,new LinearLayout.LayoutParams(-1,34));
 
         keyArea = new LinearLayout(this);
@@ -294,8 +294,9 @@ public class BaburKeyboardService extends InputMethodService {
     private void setLang(String l){lang=l;symbols=false;panel="letters";refreshKeys();}
     private void addKeyRow(String[] values,int start,int end,int height){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);
-        row.setLayoutDirection(lang.equals("ps")&&!symbols?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
-        for(int i=start;i<end;i++){final String ch=values[i];Button b=button(ch,false);b.setTextSize(ch.length()>2?14:19);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        boolean rightToLeft=(lang.equals("ps")||lang.equals("fa"))&&!symbols;
+        for(int n=0;n<end-start;n++){int i=rightToLeft?end-1-n:start+n;final String ch=values[i];Button b=button(ch,false);b.setTextSize(ch.length()>2?14:19);
             b.setOnClickListener(v->{commit(ch);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(height),1);lp.setMargins(dp(1),dp(2),dp(1),dp(2));row.addView(b,lp);}
         keyArea.addView(row,new LinearLayout.LayoutParams(-1,dp(height+4)));
     }
@@ -381,7 +382,7 @@ public class BaburKeyboardService extends InputMethodService {
         if(suggestionRow==null)return;suggestionRow.removeAllViews();String prefix=currentWord();
         LinkedHashSet<String> matches=new LinkedHashSet<>();String p=prefix.toLowerCase(Locale.ROOT);
         if(!p.isEmpty()){for(String word:allWords()){if(!matchesLanguage(word))continue;if(word.toLowerCase(Locale.ROOT).startsWith(p)&&!word.equalsIgnoreCase(prefix))matches.add(word);if(matches.size()==3)break;}}
-        if(matches.isEmpty()){TextView hint=new TextView(this);hint.setText(lang.equals("ps")?"Suggested words  •  وړاندیز شوې کلمې":lang.equals("fa")?"Suggested words  •  کلمات پیشنهادی":"Suggested words");hint.setTextColor(fg());hint.setTextSize(10);hint.setGravity(Gravity.CENTER);suggestionRow.addView(hint,new LinearLayout.LayoutParams(0,-1,1));}
+        if(matches.isEmpty()){TextView hint=new TextView(this);hint.setText("وړاندې شوې کلمې");hint.setTextColor(fg());hint.setTextSize(10);hint.setGravity(Gravity.CENTER);suggestionRow.addView(hint,new LinearLayout.LayoutParams(0,-1,1));}
         else for(String word:matches){Button b=button(word,true);b.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null){int n=currentWord().length();if(n>0)ic.deleteSurroundingText(n,0);ic.commitText(word+" ",1);}showSuggestions();});suggestionRow.addView(b,new LinearLayout.LayoutParams(0,dp(32),1));}
         Button save=button("＋",true);save.setOnClickListener(v->{String w=currentWord();if(!w.isEmpty()){Set<String> set=new HashSet<>(getPrefs().getStringSet("personal_words",new HashSet<>()));set.add(w);getPrefs().edit().putStringSet("personal_words",set).apply();Toast.makeText(this,"شخصي قاموس ته اضافه شو",Toast.LENGTH_SHORT).show();}});suggestionRow.addView(save,new LinearLayout.LayoutParams(dp(38),dp(32)));
     }
