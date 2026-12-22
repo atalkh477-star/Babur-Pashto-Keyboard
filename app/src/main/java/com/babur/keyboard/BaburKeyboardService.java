@@ -240,23 +240,19 @@ public class BaburKeyboardService extends InputMethodService {
         root.setPadding(4,3,4,4);
         root.setBackgroundColor(bg());
 
-        LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView brand = new TextView(this);
-        brand.setText("BABUR  •  PASHTO KEYBOARD");
-        brand.setTextColor(accent()); brand.setTypeface(Typeface.SERIF,Typeface.BOLD); brand.setTextSize(12);
-        brand.setPadding(6,3,2,3);
-        top.addView(brand,new LinearLayout.LayoutParams(0,34,1));
-        addTopButton(top,"پښتو",()->setLang("ps"));
-        addTopButton(top,"دری",()->setLang("fa"));
-        addTopButton(top,"EN",()->setLang("en"));
-        addTopButton(top,"🎨",this::nextTheme);
-        root.addView(top);
-
         suggestionRow = new LinearLayout(this);
         suggestionRow.setGravity(Gravity.CENTER_VERTICAL);
         suggestionRow.setOrientation(LinearLayout.HORIZONTAL);
         root.addView(suggestionRow,new LinearLayout.LayoutParams(-1,36));
+
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER);
+        top.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        addTopButton(top,"پښتو",()->setLang("ps"));
+        addTopButton(top,"دری",()->setLang("fa"));
+        addTopButton(top,"EN",()->setLang("en"));
+        addTopButton(top,"🎨",this::nextTheme);
+        root.addView(top,new LinearLayout.LayoutParams(-1,dp(32)));
 
         toolRow = new LinearLayout(this);
         toolRow.setGravity(Gravity.CENTER);
@@ -273,8 +269,8 @@ public class BaburKeyboardService extends InputMethodService {
         LinearLayout footer = new LinearLayout(this);
         footer.setGravity(Gravity.CENTER);
         TextView name = new TextView(this);
-        name.setText("𝓐𝔂𝓸𝓾𝓫 𝓚𝓱𝓪𝓷 𝓑𝓪𝓫𝓾𝓻");
-        name.setTextColor(accent()); name.setTextSize(13); name.setTypeface(Typeface.SERIF,Typeface.BOLD_ITALIC);
+        name.setText("𝓑𝓪𝓫𝓾𝓻 𝓟𝓪𝓼𝓱𝓽𝓸 𝓚𝓮𝔂𝓫𝓸𝓪𝓻𝓭 : 𝓑𝔂 𝓐𝔂𝓸𝓫 𝓚𝓱𝓪𝓷 𝓑𝓪𝓫𝓾𝓻");
+        name.setTextColor(themeIndex==1?Color.LTGRAY:Color.DKGRAY); name.setTextSize(10); name.setTypeface(Typeface.SERIF,Typeface.ITALIC);
         footer.addView(name); root.addView(footer,new LinearLayout.LayoutParams(-1,22));
         refreshKeys();
         return root;
@@ -298,7 +294,7 @@ public class BaburKeyboardService extends InputMethodService {
     private void setLang(String l){lang=l;symbols=false;panel="letters";refreshKeys();}
     private void addKeyRow(String[] values,int start,int end,int height){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);
-        if(lang.equals("ps")&&!symbols) row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        row.setLayoutDirection(lang.equals("ps")&&!symbols?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
         for(int i=start;i<end;i++){final String ch=values[i];Button b=button(ch,false);b.setTextSize(ch.length()>2?14:19);
             b.setOnClickListener(v->{commit(ch);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(height),1);lp.setMargins(dp(1),dp(2),dp(1),dp(2));row.addView(b,lp);}
         keyArea.addView(row,new LinearLayout.LayoutParams(-1,dp(height+4)));
@@ -384,12 +380,20 @@ public class BaburKeyboardService extends InputMethodService {
     private void showSuggestions(){
         if(suggestionRow==null)return;suggestionRow.removeAllViews();String prefix=currentWord();
         LinkedHashSet<String> matches=new LinkedHashSet<>();String p=prefix.toLowerCase(Locale.ROOT);
-        if(!p.isEmpty()){for(String word:allWords()){if(word.toLowerCase(Locale.ROOT).startsWith(p)&&!word.equalsIgnoreCase(prefix))matches.add(word);if(matches.size()==3)break;}if(matches.size()<3){for(Map.Entry<String,String> entry:bilingualDictionary().entrySet()){if(entry.getKey().toLowerCase(Locale.ROOT).startsWith(p)&&!entry.getKey().equalsIgnoreCase(prefix))matches.add(entry.getKey());if(entry.getKey().toLowerCase(Locale.ROOT).startsWith(p)&&!entry.getValue().equalsIgnoreCase(prefix))matches.add(entry.getValue());if(matches.size()>=3)break;}}}
-        if(matches.isEmpty()){TextView hint=new TextView(this);hint.setText("Suggested Words  •  د کلمو وړاندیزونه");hint.setTextColor(fg());hint.setTextSize(10);hint.setGravity(Gravity.CENTER);suggestionRow.addView(hint,new LinearLayout.LayoutParams(0,-1,1));}
+        if(!p.isEmpty()){for(String word:allWords()){if(!matchesLanguage(word))continue;if(word.toLowerCase(Locale.ROOT).startsWith(p)&&!word.equalsIgnoreCase(prefix))matches.add(word);if(matches.size()==3)break;}}
+        if(matches.isEmpty()){TextView hint=new TextView(this);hint.setText(lang.equals("ps")?"Suggested words  •  وړاندیز شوې کلمې":lang.equals("fa")?"Suggested words  •  کلمات پیشنهادی":"Suggested words");hint.setTextColor(fg());hint.setTextSize(10);hint.setGravity(Gravity.CENTER);suggestionRow.addView(hint,new LinearLayout.LayoutParams(0,-1,1));}
         else for(String word:matches){Button b=button(word,true);b.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null){int n=currentWord().length();if(n>0)ic.deleteSurroundingText(n,0);ic.commitText(word+" ",1);}showSuggestions();});suggestionRow.addView(b,new LinearLayout.LayoutParams(0,dp(32),1));}
         Button save=button("＋",true);save.setOnClickListener(v->{String w=currentWord();if(!w.isEmpty()){Set<String> set=new HashSet<>(getPrefs().getStringSet("personal_words",new HashSet<>()));set.add(w);getPrefs().edit().putStringSet("personal_words",set).apply();Toast.makeText(this,"شخصي قاموس ته اضافه شو",Toast.LENGTH_SHORT).show();}});suggestionRow.addView(save,new LinearLayout.LayoutParams(dp(38),dp(32)));
     }
-    private List<String> allWords(){LinkedHashSet<String> all=new LinkedHashSet<>(Arrays.asList(dictionary));LinkedHashMap<String,String> bilingual=bilingualDictionary();all.addAll(bilingual.keySet());all.addAll(bilingual.values());all.addAll(getPrefs().getStringSet("personal_words",new HashSet<>()));return new ArrayList<>(all);}
+    private boolean matchesLanguage(String word){
+        boolean latin=word.matches(".*[A-Za-z].*");
+        if(lang.equals("en"))return latin;
+        if(latin)return false;
+        if(lang.equals("fa"))return Arrays.asList(dariSuggestions).contains(word);
+        return !Arrays.asList(dariSuggestions).contains(word);
+    }
+    private final String[] dariSuggestions={"سلام","تشکر","ممنون","خوب","بله","نه","کتاب","خانه","دوست","آب","صبح","شب","امروز","فردا","دیروز","کار","درس","مدرسه","دانشگاه","پزشک","بیمار","صحت","شما","من","ما","این","آن","چه","چرا","چگونه","کجا","وقت","روز","زبان","افغانستان","کابل","جلال آباد","خدا","الله","ان شاء الله","الحمد لله"};
+    private List<String> allWords(){LinkedHashSet<String> all=new LinkedHashSet<>(Arrays.asList(dictionary));LinkedHashMap<String,String> bilingual=bilingualDictionary();all.addAll(bilingual.keySet());all.addAll(bilingual.values());all.addAll(Arrays.asList(dariSuggestions));all.addAll(getPrefs().getStringSet("personal_words",new HashSet<>()));return new ArrayList<>(all);}
     @Override public void onUpdateSelection(int oldSelStart,int oldSelEnd,int newSelStart,int newSelEnd,int candidatesStart,int candidatesEnd){super.onUpdateSelection(oldSelStart,oldSelEnd,newSelStart,newSelEnd,candidatesStart,candidatesEnd);showSuggestions();}
     @Override public void onStartInput(EditorInfo attribute,boolean restarting){super.onStartInput(attribute,restarting);shifted=false;symbols=false;panel="letters";}
 }
