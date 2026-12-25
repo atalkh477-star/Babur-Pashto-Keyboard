@@ -19,7 +19,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .toolbar{margin-top:9px}.tool{flex:1;min-width:75px;font-size:13px}
 .suggestions{min-height:42px;align-items:center;margin:9px 0 4px}.suggestions button{background:#244b3b;border:1px solid #4b8067;border-radius:9px;padding:8px 13px;color:#eafff3}
 .keyboard{padding:9px 5px;border-radius:15px;background:linear-gradient(135deg,#123c2c,#244a3b);background-size:cover;background-position:center}
-.keyrow{display:flex;gap:4px;justify-content:center;margin:5px 0;direction:ltr}
+.keyrow{display:flex;gap:4px;justify-content:center;margin:5px 0;direction:ltr}.keyboard.rtl .keyrow{direction:rtl}.keyboard.ltr .keyrow{direction:ltr}details.settings{margin:12px 0;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--panel)}details.settings>summary{cursor:pointer;font-weight:bold;padding:8px;color:var(--ink)}.settings .card{margin:8px 0}
 .key{flex:1;min-width:0;min-height:46px;border-radius:8px;background:var(--key);box-shadow:0 3px 0 #06120d;color:#fff;font-size:clamp(14px,4vw,21px);padding:4px 1px}
 .key:active,.tab:active,.tool:active{filter:brightness(1.35);transform:translateY(1px)}
 .key.special{background:#345c49;font-size:12px;flex:1.45}.key.space{flex:4;font-size:12px}.key.enter{background:var(--accent);color:#052318;flex:1.5}
@@ -50,9 +50,10 @@ input,select{background:#f7fff9;color:#17251d;border:0;border-radius:9px;padding
   <button class="tab" data-lang="en">English</button>
   <button class="tab" data-lang="fa">دری</button>
  </div>
- <textarea id="editor" dir="rtl" placeholder="دلته خپل متن ولیکئ..."></textarea>
+
  <div class="section" style="margin:12px 0 5px"><span>✨ هوښیار وړاندیزونه</span><span class="small">کلمه وټاکئ</span></div>
  <div class="suggestions" id="suggestions"><span class="small">د لیکلو پر مهال به اړوندې کلمې ښکاره شي.</span></div>
+ <textarea id="editor" dir="rtl" placeholder="دلته خپل متن ولیکئ..."></textarea>
  <div class="toolbar">
   <button class="tool" id="copyBtn">📋 کاپي</button>
   <button class="tool" id="shareBtn">↗ شریکول</button>
@@ -80,6 +81,7 @@ input,select{background:#f7fff9;color:#17251d;border:0;border-radius:9px;padding
  <div class="suggestions" id="emojiList"></div>
 </section>
 
+<details class="settings"><summary>⚙️ Settings — تنظیمات</summary>
 <section class="card">
  <div class="section"><span>🎨 Themes</span><span class="small">د خوښې رنګ وټاکئ</span></div>
  <div class="themes" id="themes">
@@ -124,6 +126,7 @@ input,select{background:#f7fff9;color:#17251d;border:0;border-radius:9px;padding
   <a class="tool" href="mailto:atalkh477@gmail.com" style="text-decoration:none;color:inherit">✉️ Email: atalkh477@gmail.com</a>
  </div>
 </section>
+</details>
 <footer class="footer">
  <strong>👑 BABUR PASHTO KEYBOARD</strong><br>
  Designed by Ayoub Khan Babur<br>
@@ -134,7 +137,7 @@ input,select{background:#f7fff9;color:#17251d;border:0;border-radius:9px;padding
 <script>
 const $=s=>document.querySelector(s);
 const editor=$('#editor');
-let lang='ps',shift=false;
+let lang='ps',shift=false,numberMode=false;
 const layouts={
  ps:['ض ص ث ق ف غ ع ه خ ح ج','ش س ی ب ل ا ت ن م ک ګ','ظ ط ز ر ړ د ډ پ و چ','ځ څ ښ ږ ټ ڼ ې ۍ ئ ء'],
  en:['q w e r t y u i o p','a s d f g h j k l','z x c v b n m'],
@@ -178,7 +181,7 @@ function getLastToken(){
 function updateSuggestions(){
  const box=$('#suggestions');box.innerHTML='';
  const token=getLastToken().toLocaleLowerCase();
- const custom=JSON.parse(localStorage.getItem('baburWords')||'[]');
+ const custom=JSON.parse(localStorage.getItem('baburWords_'+lang)||'[]');
  let pool=[...custom,...dictionaries[lang]];
  let matches=token?pool.filter(w=>w.toLocaleLowerCase().startsWith(token)&&w.toLocaleLowerCase()!==token):[];
  if(token && matches.length===0 && token.length>=2){
@@ -196,7 +199,9 @@ function updateSuggestions(){
 }
 function renderKeyboard(){
  const board=$('#keyboard');board.innerHTML='';
- layouts[lang].forEach(row=>{
+ board.className='keyboard '+(lang==='en'?'ltr':'rtl');
+ const rows=numberMode?(lang==='en'?['1 2 3 4 5 6 7 8 9 0','@ # $ % & * ( )','! ? - + / : ;']:['۱ ۲ ۳ ۴ ۵ ۶ ۷ ۸ ۹ ۰','@ # $ % & * ( )','! ؟ - + / : ؛']):layouts[lang];
+ rows.forEach(row=>{
   const r=document.createElement('div');r.className='keyrow';
   row.split(' ').forEach(ch=>{
    const b=document.createElement('button');b.className='key';b.textContent=shift?ch.toUpperCase():ch;
@@ -206,7 +211,7 @@ function renderKeyboard(){
  const r=document.createElement('div');r.className='keyrow';
  const keys=[
   ['⇧','special',()=>{shift=!shift;renderKeyboard();}],
-  ['؟۱۲۳','special',()=>insertText('۱۲۳')],
+   [numberMode?'ABC':'۱۲۳','special',()=>{numberMode=!numberMode;renderKeyboard();}],
   ['🌐','special',cycleLang],
   ['فاصله','space',()=>insertText(' ')],
   ['⌫','special',backspace],
@@ -222,10 +227,10 @@ function backspace(){
  editor.focus();updateSuggestions();
 }
 function setLang(l){
- lang=l;$('#langName').textContent={ps:'پښتو',en:'English',fa:'دری'}[l];
+ lang=l;numberMode=false;shift=false;$('#langName').textContent={ps:'پښتو',en:'English',fa:'دری'}[l];
  editor.dir=l==='en'?'ltr':'rtl';editor.placeholder={ps:'دلته خپل متن ولیکئ...',en:'Type your text here...',fa:'متن خود را اینجا بنویسید...'}[l];
  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.lang===l));
- renderKeyboard();updateSuggestions();
+ renderKeyboard();updateSuggestions();drawCustom();
 }
 function cycleLang(){setLang(({ps:'en',en:'fa',fa:'ps'})[lang]);}
 function showIslam(){
@@ -253,10 +258,10 @@ $('#themes').addEventListener('click',e=>{const b=e.target.closest('[data-accent
 $('#wallpapers').addEventListener('click',e=>{const b=e.target.closest('[data-wall]');if(b){$('#keyboard').style.background=b.dataset.wall;localStorage.setItem('baburWall',b.dataset.wall);}});
 function drawCustom(){
  const box=$('#customWords');box.innerHTML='';
- const words=JSON.parse(localStorage.getItem('baburWords')||'[]');
- words.forEach((w,i)=>{const b=document.createElement('button');b.className='chip';b.textContent=w+' ×';b.onclick=()=>{words.splice(i,1);localStorage.setItem('baburWords',JSON.stringify(words));drawCustom();updateSuggestions();};box.appendChild(b);});
+ const words=JSON.parse(localStorage.getItem('baburWords_'+lang)||'[]');
+ words.forEach((w,i)=>{const b=document.createElement('button');b.className='chip';b.textContent=w+' ×';b.onclick=()=>{words.splice(i,1);localStorage.setItem('baburWords_'+lang,JSON.stringify(words));drawCustom();updateSuggestions();};box.appendChild(b);});
 }
-$('#addWord').onclick=()=>{const input=$('#customWord'),w=input.value.trim();if(!w)return;const words=JSON.parse(localStorage.getItem('baburWords')||'[]');if(!words.includes(w))words.push(w);localStorage.setItem('baburWords',JSON.stringify(words));input.value='';drawCustom();updateSuggestions();};
+$('#addWord').onclick=()=>{const input=$('#customWord'),w=input.value.trim();if(!w)return;const words=JSON.parse(localStorage.getItem('baburWords_'+lang)||'[]');if(!words.includes(w))words.push(w);localStorage.setItem('baburWords_'+lang,JSON.stringify(words));input.value='';drawCustom();updateSuggestions();};
 const savedTheme=localStorage.getItem('baburTheme');if(savedTheme){const t=JSON.parse(savedTheme),s=document.documentElement.style;s.setProperty('--accent',t.accent);s.setProperty('--bg',t.bg);s.setProperty('--key',t.key);document.body.style.background=t.bg;}
 const savedWall=localStorage.getItem('baburWall');if(savedWall)$('#keyboard').style.background=savedWall;
 renderKeyboard();updateSuggestions();drawCustom();showIslam();
