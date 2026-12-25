@@ -251,7 +251,7 @@ public class BaburKeyboardService extends InputMethodService {
         addTopButton(top,"پښتو",()->setLang("ps"));
         addTopButton(top,"دری",()->setLang("fa"));
         addTopButton(top,"EN",()->setLang("en"));
-        addTopButton(top,"🎨",this::nextTheme);
+        addTopButton(top,"⚙ Settings",()->{panel=panel.equals("settings")?"letters":"settings";refreshKeys();});
         root.addView(top,new LinearLayout.LayoutParams(-1,dp(32)));
 
         toolRow = new LinearLayout(this);
@@ -260,7 +260,7 @@ public class BaburKeyboardService extends InputMethodService {
         addToolButton(toolRow,"حرکات",()->{panel="harakat";refreshKeys();});
         addToolButton(toolRow,"عربي کلمې",()->{panel="phrases";refreshKeys();});
         addToolButton(toolRow,"×",()->{panel=panel.equals("dictionary")?"letters":"dictionary";refreshKeys();});
-        root.addView(toolRow,new LinearLayout.LayoutParams(-1,34));
+        root.addView(toolRow,new LinearLayout.LayoutParams(-1,dp(34)));
 
         keyArea = new LinearLayout(this);
         keyArea.setOrientation(LinearLayout.VERTICAL);
@@ -271,7 +271,7 @@ public class BaburKeyboardService extends InputMethodService {
         TextView name = new TextView(this);
         name.setText("𝓑𝓪𝓫𝓾𝓻 𝓟𝓪𝓼𝓱𝓽𝓸 𝓚𝓮𝔂𝓫𝓸𝓪𝓻𝓭 : 𝓑𝔂 𝓐𝔂𝓸𝓫 𝓚𝓱𝓪𝓷 𝓑𝓪𝓫𝓾𝓻");
         name.setTextColor(themeIndex==1?Color.LTGRAY:Color.DKGRAY); name.setTextSize(10); name.setTypeface(Typeface.SERIF,Typeface.ITALIC);
-        footer.addView(name); root.addView(footer,new LinearLayout.LayoutParams(-1,22));
+        footer.addView(name); root.addView(footer,new LinearLayout.LayoutParams(-1,dp(22)));
         refreshKeys();
         return root;
     }
@@ -290,13 +290,21 @@ public class BaburKeyboardService extends InputMethodService {
     }
     private void addTopButton(LinearLayout row,String s,Runnable action){Button b=button(s,true);b.setOnClickListener(v->action.run());row.addView(b,new LinearLayout.LayoutParams(-2,dp(32)));}
     private void addToolButton(LinearLayout row,String s,Runnable action){Button b=button(s,true);b.setOnClickListener(v->action.run());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(30),1);lp.setMargins(dp(2),0,dp(2),0);row.addView(b,lp);}
-    private void nextTheme(){themeIndex=(themeIndex+1)%5;getPrefs().edit().putInt("theme",themeIndex).apply();refreshKeys();}
+    private void showSettings(){
+TextView h=new TextView(this);h.setText("⚙ Settings • Themes");h.setTextColor(fg());h.setGravity(Gravity.CENTER);keyArea.addView(h);
+String[] names={"Emerald","Dark","Ocean","Purple","Gold"};
+LinearLayout row=new LinearLayout(this);
+for(int i=0;i<names.length;i++){final int n=i;Button b=button(names[i],true);b.setOnClickListener(v->{themeIndex=n;getPrefs().edit().putInt("theme",n).apply();refreshKeys();});row.addView(b,new LinearLayout.LayoutParams(0,dp(44),1));}keyArea.addView(row);
+TextView credit=new TextView(this);credit.setText("Ayoub Khan Babur\natalkh477@gmail.com");credit.setTextColor(fg());credit.setGravity(Gravity.CENTER);keyArea.addView(credit,new LinearLayout.LayoutParams(-1,dp(68)));
+Button back=button("بېرته کیبورډ ته",false);back.setOnClickListener(v->{panel="letters";refreshKeys();});keyArea.addView(back);
+}
+private void nextTheme(){themeIndex=(themeIndex+1)%5;getPrefs().edit().putInt("theme",themeIndex).apply();refreshKeys();}
     private void setLang(String l){lang=l;symbols=false;panel="letters";refreshKeys();}
     private void addKeyRow(String[] values,int start,int end,int height){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);
-        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         boolean rightToLeft=(lang.equals("ps")||lang.equals("fa"))&&!symbols;
-        for(int n=0;n<end-start;n++){int i=rightToLeft?end-1-n:start+n;final String ch=values[i];Button b=button(ch,false);b.setTextSize(ch.length()>2?14:19);
+        row.setLayoutDirection(rightToLeft?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
+        for(int n=0;n<end-start;n++){int i=start+n;final String ch=values[i];Button b=button(ch,false);b.setTextSize(ch.length()>2?14:19);
             b.setOnClickListener(v->{commit(ch);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(height),1);lp.setMargins(dp(1),dp(2),dp(1),dp(2));row.addView(b,lp);}
         keyArea.addView(row,new LinearLayout.LayoutParams(-1,dp(height+4)));
     }
@@ -304,6 +312,7 @@ public class BaburKeyboardService extends InputMethodService {
         if(root==null||keyArea==null)return;
         root.setBackgroundColor(bg());keyArea.removeAllViews();suggestionRow.removeAllViews();
         showSuggestions();
+        if(panel.equals("settings")){showSettings();return;}
         if(panel.equals("harakat")){addScrollableSection(harakat,42);return;}
         if(panel.equals("phrases")){addScrollableSection(arabicWords,52);return;}
         if(panel.equals("dictionary")){showBilingualDictionary();return;}
@@ -382,6 +391,7 @@ public class BaburKeyboardService extends InputMethodService {
         if(suggestionRow==null)return;suggestionRow.removeAllViews();String prefix=currentWord();
         LinkedHashSet<String> matches=new LinkedHashSet<>();String p=prefix.toLowerCase(Locale.ROOT);
         if(!p.isEmpty()){for(String word:allWords()){if(!matchesLanguage(word))continue;if(word.toLowerCase(Locale.ROOT).startsWith(p)&&!word.equalsIgnoreCase(prefix))matches.add(word);if(matches.size()==3)break;}}
+        if(p.isEmpty()){String[] defaults=lang.equals("ps")?new String[]{"سلام","مننه","څنګه"}:lang.equals("fa")?new String[]{"سلام","تشکر","خوب"}:new String[]{"hello","thanks","please"};Collections.addAll(matches,defaults);}
         if(matches.isEmpty()){TextView hint=new TextView(this);hint.setText("وړاندې شوې کلمې");hint.setTextColor(fg());hint.setTextSize(10);hint.setGravity(Gravity.CENTER);suggestionRow.addView(hint,new LinearLayout.LayoutParams(0,-1,1));}
         else for(String word:matches){Button b=button(word,true);b.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null){int n=currentWord().length();if(n>0)ic.deleteSurroundingText(n,0);ic.commitText(word+" ",1);}showSuggestions();});suggestionRow.addView(b,new LinearLayout.LayoutParams(0,dp(32),1));}
         Button save=button("＋",true);save.setOnClickListener(v->{String w=currentWord();if(!w.isEmpty()){Set<String> set=new HashSet<>(getPrefs().getStringSet("personal_words",new HashSet<>()));set.add(w);getPrefs().edit().putStringSet("personal_words",set).apply();Toast.makeText(this,"شخصي قاموس ته اضافه شو",Toast.LENGTH_SHORT).show();}});suggestionRow.addView(save,new LinearLayout.LayoutParams(dp(38),dp(32)));
