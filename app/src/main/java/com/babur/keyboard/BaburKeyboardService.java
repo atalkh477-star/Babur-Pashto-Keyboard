@@ -345,11 +345,31 @@ private void nextTheme(){themeIndex=(themeIndex+1)%5;getPrefs().edit().putInt("t
     private void addKeyRow(String[] values,int start,int end,int height){
         LinearLayout row=new LinearLayout(this);
         boolean rightToLeft=(lang.equals("ps")||lang.equals("fa"))&&!symbols;
-        row.setLayoutDirection(rightToLeft?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
-        row.setGravity(rightToLeft ? (Gravity.RIGHT | Gravity.CENTER_VERTICAL) : (Gravity.LEFT | Gravity.CENTER_VERTICAL));
-        for(int n=0;n<end-start;n++){int i=start+n;final String ch=values[i];Button b=button(ch,false);b.setTextSize(ch.length()>2?16:23);
-            if(rightToLeft){b.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);b.setTextDirection(View.TEXT_DIRECTION_RTL);b.setGravity(Gravity.CENTER);}
-            b.setOnClickListener(v->{commit(ch);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(height),1);lp.setMargins(dp(1),dp(2),dp(1),dp(2));row.addView(b,lp);}
+
+        // Keep the physical container LTR and reverse child insertion for RTL languages.
+        // This guarantees the first Pashto/Dari character appears at the RIGHT edge
+        // even on Android devices that do not correctly mirror LinearLayout children.
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+
+        for(int n=0;n<end-start;n++){
+            int i=rightToLeft ? end-1-n : start+n;
+            final String ch=values[i];
+            Button b=button(ch,false);
+            b.setTextSize(ch.length()>2?16:23);
+            if(rightToLeft){
+                b.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+                b.setTextDirection(View.TEXT_DIRECTION_RTL);
+            } else {
+                b.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+                b.setTextDirection(View.TEXT_DIRECTION_LTR);
+            }
+            b.setGravity(Gravity.CENTER);
+            b.setOnClickListener(v->{commit(ch);});
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(height),1);
+            lp.setMargins(dp(1),dp(2),dp(1),dp(2));
+            row.addView(b,lp);
+        }
         keyArea.addView(row,new LinearLayout.LayoutParams(-1,dp(height+4)));
     }
     private void refreshKeys(){
