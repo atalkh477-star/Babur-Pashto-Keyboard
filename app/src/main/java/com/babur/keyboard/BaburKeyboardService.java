@@ -243,7 +243,7 @@ public class BaburKeyboardService extends InputMethodService {
         suggestionRow = new LinearLayout(this);
         suggestionRow.setGravity(Gravity.CENTER_VERTICAL);
         suggestionRow.setOrientation(LinearLayout.HORIZONTAL);
-        root.addView(suggestionRow,new LinearLayout.LayoutParams(-1,36));
+        root.addView(suggestionRow,new LinearLayout.LayoutParams(-1,dp(48)));
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER);
@@ -259,6 +259,7 @@ public class BaburKeyboardService extends InputMethodService {
         addToolButton(toolRow,"حروف",()->{panel="letters";refreshKeys();});
         addToolButton(toolRow,"حرکات",()->{panel="harakat";refreshKeys();});
         addToolButton(toolRow,"عربي کلمې",()->{panel="phrases";refreshKeys();});
+        addToolButton(toolRow,"📋",()->{panel="clipboard";refreshKeys();});
         addToolButton(toolRow,"×",()->{panel=panel.equals("dictionary")?"letters":"dictionary";refreshKeys();});
         root.addView(toolRow,new LinearLayout.LayoutParams(-1,dp(34)));
 
@@ -284,27 +285,66 @@ public class BaburKeyboardService extends InputMethodService {
     private int accent(){int[] c={Color.rgb(12,119,79),Color.rgb(93,220,166),Color.rgb(35,91,172),Color.rgb(139,54,160),Color.rgb(176,91,26)};return c[themeIndex%5];}
     private GradientDrawable shape(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(10));d.setStroke(dp(1),themeIndex==1?Color.rgb(75,86,95):Color.rgb(225,229,227));return d;}
     private Button button(String s,boolean small){
-        Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextColor(fg());b.setTextSize(small?11:19);
+        Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextColor(fg());b.setTextSize(small?14:23);
         b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(1,0,1,0);
         b.setBackground(shape(keyColor()));return b;
     }
     private void addTopButton(LinearLayout row,String s,Runnable action){Button b=button(s,true);b.setOnClickListener(v->action.run());row.addView(b,new LinearLayout.LayoutParams(-2,dp(32)));}
     private void addToolButton(LinearLayout row,String s,Runnable action){Button b=button(s,true);b.setOnClickListener(v->action.run());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(30),1);lp.setMargins(dp(2),0,dp(2),0);row.addView(b,lp);}
     private void showSettings(){
-TextView h=new TextView(this);h.setText("⚙ Settings • Themes");h.setTextColor(fg());h.setGravity(Gravity.CENTER);keyArea.addView(h);
-String[] names={"Emerald","Dark","Ocean","Purple","Gold"};
-LinearLayout row=new LinearLayout(this);
-for(int i=0;i<names.length;i++){final int n=i;Button b=button(names[i],true);b.setOnClickListener(v->{themeIndex=n;getPrefs().edit().putInt("theme",n).apply();refreshKeys();});row.addView(b,new LinearLayout.LayoutParams(0,dp(44),1));}keyArea.addView(row);
-TextView credit=new TextView(this);credit.setText("Ayoub Khan Babur\natalkh477@gmail.com");credit.setTextColor(fg());credit.setGravity(Gravity.CENTER);keyArea.addView(credit,new LinearLayout.LayoutParams(-1,dp(68)));
-Button back=button("بېرته کیبورډ ته",false);back.setOnClickListener(v->{panel="letters";refreshKeys();});keyArea.addView(back);
-}
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
+        TextView h=new TextView(this);h.setText("⚙ Settings");h.setTextSize(22);h.setTextColor(fg());content.addView(h);
+        TextView label=new TextView(this);label.setText("Themes");label.setTextSize(19);label.setTextColor(fg());content.addView(label);
+        String[] names={"Emerald","Dark","Ocean","Purple","Gold"};
+        for(int i=0;i<names.length;i++){final int n=i;Button b=button((themeIndex==i?"✓ ":"")+names[i],true);b.setOnClickListener(v->{themeIndex=n;getPrefs().edit().putInt("theme",n).apply();refreshKeys();});content.addView(b,new LinearLayout.LayoutParams(-1,dp(44)));}
+        Button clip=button("Clipboard",true);clip.setOnClickListener(v->{panel="clipboard";refreshKeys();});content.addView(clip);
+        TextView credit=new TextView(this);credit.setText("About\\nDeveloper: Ayoub Khan Babur\\natalkh477@gmail.com");credit.setTextSize(16);credit.setTextColor(fg());credit.setGravity(Gravity.CENTER);content.addView(credit);
+        Button back=button("بېرته کیبورډ ته",false);back.setOnClickListener(v->{panel="letters";refreshKeys();});content.addView(back);
+        scroll.addView(content);keyArea.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
+    }
+    private void showClipboard(){
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
+        Button back=button("← بېرته",true);back.setOnClickListener(v->{panel="letters";refreshKeys();});content.addView(back);
+        Button capture=button("د موبایل Clipboard متن ساتل",true);
+        capture.setOnClickListener(v->{
+            try{
+                android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                if(cm!=null&&cm.hasPrimaryClip()&&cm.getPrimaryClip()!=null){
+                    CharSequence cs=cm.getPrimaryClip().getItemAt(0).getText();
+                    if(cs!=null&&cs.length()>0){String value=cs.toString();if(value.length()>10000)value=value.substring(0,10000);
+                        org.json.JSONArray arr=clips();boolean exists=false;
+                        for(int i=0;i<arr.length();i++)if(value.equals(arr.optJSONObject(i).optString("text")))exists=true;
+                        if(!exists){org.json.JSONObject item=new org.json.JSONObject();item.put("text",value);item.put("pin",false);arr.put(item);saveClips(arr);}
+                        refreshKeys();return;
+                    }
+                }
+                Toast.makeText(this,"Clipboard کې متن نشته",Toast.LENGTH_SHORT).show();
+            }catch(Exception e){Toast.makeText(this,"متن ونه ساتل شو",Toast.LENGTH_SHORT).show();}
+        });content.addView(capture);
+        org.json.JSONArray arr=clips();
+        for(int i=arr.length()-1;i>=0;i--){
+            final int index=i;org.json.JSONObject item=arr.optJSONObject(i);if(item==null)continue;
+            String value=item.optString("text");boolean pinned=item.optBoolean("pin");
+            LinearLayout row=new LinearLayout(this);
+            Button paste=button(value,true);paste.setSingleLine(true);paste.setOnClickListener(v->{panel="letters";commit(value);refreshKeys();});
+            row.addView(paste,new LinearLayout.LayoutParams(0,dp(48),1));
+            Button pin=button(pinned?"★":"☆",true);pin.setOnClickListener(v->{try{item.put("pin",!pinned);saveClips(arr);refreshKeys();}catch(Exception ignored){}});row.addView(pin);
+            Button del=button("×",true);del.setOnClickListener(v->{arr.remove(index);saveClips(arr);refreshKeys();});row.addView(del);
+            content.addView(row);
+        }
+        scroll.addView(content);keyArea.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
+    }
+    private org.json.JSONArray clips(){try{return new org.json.JSONArray(getPrefs().getString("clips","[]"));}catch(Exception e){return new org.json.JSONArray();}}
+    private void saveClips(org.json.JSONArray arr){getPrefs().edit().putString("clips",arr.toString()).apply();}
 private void nextTheme(){themeIndex=(themeIndex+1)%5;getPrefs().edit().putInt("theme",themeIndex).apply();refreshKeys();}
     private void setLang(String l){lang=l;symbols=false;panel="letters";refreshKeys();}
     private void addKeyRow(String[] values,int start,int end,int height){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);
         boolean rightToLeft=(lang.equals("ps")||lang.equals("fa"))&&!symbols;
         row.setLayoutDirection(rightToLeft?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
-        for(int n=0;n<end-start;n++){int i=start+n;final String ch=values[i];Button b=button(ch,false);b.setTextSize(ch.length()>2?14:19);
+        for(int n=0;n<end-start;n++){int i=start+n;final String ch=values[i];Button b=button(ch,false);b.setTextSize(ch.length()>2?16:23);
             b.setOnClickListener(v->{commit(ch);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(height),1);lp.setMargins(dp(1),dp(2),dp(1),dp(2));row.addView(b,lp);}
         keyArea.addView(row,new LinearLayout.LayoutParams(-1,dp(height+4)));
     }
@@ -313,6 +353,7 @@ private void nextTheme(){themeIndex=(themeIndex+1)%5;getPrefs().edit().putInt("t
         root.setBackgroundColor(bg());keyArea.removeAllViews();suggestionRow.removeAllViews();
         showSuggestions();
         if(panel.equals("settings")){showSettings();return;}
+        if(panel.equals("clipboard")){showClipboard();return;}
         if(panel.equals("harakat")){addScrollableSection(harakat,42);return;}
         if(panel.equals("phrases")){addScrollableSection(arabicWords,52);return;}
         if(panel.equals("dictionary")){showBilingualDictionary();return;}
@@ -393,8 +434,8 @@ private void nextTheme(){themeIndex=(themeIndex+1)%5;getPrefs().edit().putInt("t
         if(!p.isEmpty()){for(String word:allWords()){if(!matchesLanguage(word))continue;if(word.toLowerCase(Locale.ROOT).startsWith(p)&&!word.equalsIgnoreCase(prefix))matches.add(word);if(matches.size()==3)break;}}
         if(p.isEmpty()){String[] defaults=lang.equals("ps")?new String[]{"سلام","مننه","څنګه"}:lang.equals("fa")?new String[]{"سلام","تشکر","خوب"}:new String[]{"hello","thanks","please"};Collections.addAll(matches,defaults);}
         if(matches.isEmpty()){TextView hint=new TextView(this);hint.setText("وړاندې شوې کلمې");hint.setTextColor(fg());hint.setTextSize(10);hint.setGravity(Gravity.CENTER);suggestionRow.addView(hint,new LinearLayout.LayoutParams(0,-1,1));}
-        else for(String word:matches){Button b=button(word,true);b.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null){int n=currentWord().length();if(n>0)ic.deleteSurroundingText(n,0);ic.commitText(word+" ",1);}showSuggestions();});suggestionRow.addView(b,new LinearLayout.LayoutParams(0,dp(32),1));}
-        Button save=button("＋",true);save.setOnClickListener(v->{String w=currentWord();if(!w.isEmpty()){Set<String> set=new HashSet<>(getPrefs().getStringSet("personal_words",new HashSet<>()));set.add(w);getPrefs().edit().putStringSet("personal_words",set).apply();Toast.makeText(this,"شخصي قاموس ته اضافه شو",Toast.LENGTH_SHORT).show();}});suggestionRow.addView(save,new LinearLayout.LayoutParams(dp(38),dp(32)));
+        else for(String word:matches){Button b=button(word,true);b.setTextSize(21);b.setSingleLine(true);b.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null){int n=currentWord().length();if(n>0)ic.deleteSurroundingText(n,0);ic.commitText(word+" ",1);}showSuggestions();});suggestionRow.addView(b,new LinearLayout.LayoutParams(0,dp(32),1));}
+        Button save=button("＋",true);save.setOnClickListener(v->{String w=currentWord();if(!w.isEmpty()){Set<String> set=new HashSet<>(getPrefs().getStringSet("personal_words",new HashSet<>()));set.add(w);getPrefs().edit().putStringSet("personal_words",set).apply();Toast.makeText(this,"شخصي قاموس ته اضافه شو",Toast.LENGTH_SHORT).show();}});
     }
     private boolean matchesLanguage(String word){
         boolean latin=word.matches(".*[A-Za-z].*");
