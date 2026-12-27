@@ -4,11 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071b16">
-<link rel="icon" type="image/svg+xml" href="babur-keyboard-icon.svg">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Babur Keyboard">
-<meta name="description" content="Babur Pashto, English and Dari keyboard">
 <title>Babur Pashto Keyboard Pro</title>
 <style>
 :root{--accent:#20b486;--bg:#091713;--panel:#10251e;--key:#1b382e;--ink:#f4fff9;--muted:#a9c7b9;--line:#315548}
@@ -49,7 +44,12 @@ input,select{background:#f7fff9;color:#17251d;border:0;border-radius:9px;padding
 </header>
 
 <section class="card">
- <div class="section"><span>⌨️ ژبه</span><span id="langName">پښتو</span></div>
+ <div class="section"><span>🌐 ژبه وټاکئ</span><span id="langName">پښتو</span></div>
+ <div class="tabs" id="languageTabs">
+  <button class="tab active" data-lang="ps">پښتو</button>
+  <button class="tab" data-lang="en">English</button>
+  <button class="tab" data-lang="fa">دری</button>
+ </div>
 
  <div class="section" style="margin:12px 0 5px"><span>✨ هوښیار وړاندیزونه</span><span class="small">کلمه وټاکئ</span></div>
  <div class="suggestions" id="suggestions"><span class="small">د لیکلو پر مهال به اړوندې کلمې ښکاره شي.</span></div>
@@ -120,7 +120,7 @@ input,select{background:#f7fff9;color:#17251d;border:0;border-radius:9px;padding
 
 <section class="card" style="text-align:center">
  <div class="section" style="justify-content:center">👤 د جوړوونکي معلومات · DESIGNER</div>
- <div style="font-size:21px;font-weight:800;color:#70e0b6;margin:8px 0">Ayub Khan Babur</div>
+ <div style="font-size:21px;font-weight:800;color:#70e0b6;margin:8px 0">Ayoub Khan Babur</div>
  <div class="toolbar" style="justify-content:center">
   <a class="tool" href="https://wa.me/9376447395" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">💬 WhatsApp: 0764473495</a>
   <a class="tool" href="mailto:atalkh477@gmail.com" style="text-decoration:none;color:inherit">✉️ Email: atalkh477@gmail.com</a>
@@ -129,7 +129,7 @@ input,select{background:#f7fff9;color:#17251d;border:0;border-radius:9px;padding
 </details>
 <footer class="footer">
  <strong>👑 BABUR PASHTO KEYBOARD</strong><br>
- Designed by Ayub Khan Babur<br>
+ Designed by Ayoub Khan Babur<br>
  © 2026 Babur Keyboard
 </footer>
 </div>
@@ -140,7 +140,7 @@ const editor=$('#editor');
 let lang='ps',shift=false,numberMode=false;
 const layouts={
  ps:['ض ص ث ق ف غ ع ه خ ح ج','ش س ی ب ل ا ت ن م ک ګ','ظ ط ز ر ړ د ډ پ و چ','ځ څ ښ ږ ټ ڼ ې ۍ ئ ء'],
- en:['a b c d e f g h i','j k l m n o p q r','s t u v w x y z'],
+ en:['q w e r t y u i o p','a s d f g h j k l','z x c v b n m'],
  fa:['ض ص ث ق ف غ ع ه خ ح ج','ش س ی ب ل ا ت ن م ک گ','ظ ط ز ر ذ د پ و چ ژ','آ ء ئ ی ه ۆ']
 };
 const dictionaries={
@@ -197,33 +197,6 @@ function updateSuggestions(){
  });
  if(!box.children.length){const s=document.createElement('span');s.className='small';s.textContent='اوس مهال وړاندیز نشته؛ کلمه خپل قاموس ته ورزیاته کړئ.';box.appendChild(s);}
 }
-const harakat=['َ','ِ','ُ','ً','ٍ','ٌ','ّ','ْ','ٰ'];
-const specialVariants={
- 'ا':['آ','أ','إ','اَ','اِ','اُ','اً','اٍ','اٌ','اّ','اٰ'],
- 'و':['ؤ','وَ','وِ','وُ','وّ','وْ'],
- 'ي':['ئ','ى','يَ','يِ','يُ','يّ'],
- 'ه':['ة','هَ','هِ','هُ','هّ'],
- 'ک':['ك','کَ','کِ','کُ','کّ'],
- 'ګ':['گ','ګَ','ګِ','ګُ'],
- 'ء':['أ','إ','ؤ','ئ','آ']
-};
-function showVariants(ch){
- const board=$('#keyboard');
- let strip=$('#variantStrip');
- if(!strip){strip=document.createElement('div');strip.id='variantStrip';strip.className='suggestions variant-strip';board.insertBefore(strip,board.firstChild);}
- strip.innerHTML='';
- const variants=specialVariants[ch]||harakat.map(mark=>ch+mark);
- [...new Set(variants)].forEach(v=>{
-  const b=document.createElement('button');b.type='button';b.textContent=v;
-  b.onclick=()=>{
-   const pos=editor.selectionStart;
-   if(pos>0 && editor.value.slice(pos-1,pos)===ch) editor.setRangeText(v,pos-1,pos,'end');
-   else insertText(v);
-   editor.focus();updateSuggestions();
-  };
-  strip.appendChild(b);
- });
-}
 function renderKeyboard(){
  const board=$('#keyboard');board.innerHTML='';
  board.className='keyboard '+(lang==='en'?'ltr':'rtl');
@@ -232,7 +205,7 @@ function renderKeyboard(){
   const r=document.createElement('div');r.className='keyrow';
   row.split(' ').forEach(ch=>{
    const b=document.createElement('button');b.className='key';b.textContent=shift?ch.toUpperCase():ch;
-   b.onclick=()=>{const letter=shift?ch.toUpperCase():ch;insertText(letter);if(lang!=='en'&&!numberMode)showVariants(letter);};r.appendChild(b);
+   b.onclick=()=>insertText(shift?ch.toUpperCase():ch);r.appendChild(b);
   });board.appendChild(r);
  });
  const r=document.createElement('div');r.className='keyrow';
@@ -270,6 +243,7 @@ function showIslam(){
   row.append(span,btn);box.appendChild(row);
  });
 }
+$('#languageTabs').addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(b)setLang(b.dataset.lang);});
 editor.addEventListener('input',updateSuggestions);
 editor.addEventListener('click',updateSuggestions);
 $('#copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(editor.value);alert('متن کاپي شو.');}catch(e){editor.select();alert('متن انتخاب شو؛ Copy یې کړئ.');}};
