@@ -1,59 +1,26 @@
-name: Build Babur Pashto Keyboard
-
+name: Build Babur V2 APK
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
-
+    branches: [v2-professional]
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout project
-        uses: actions/checkout@v4
-
-      - name: Extract Android project
-        run: unzip -o Babur-Pashto-Keyboard-Android.zip
-
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-
-      - name: Update Android target SDK
-        working-directory: Babur-Pashto-Keyboard-Android
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          p = Path('app/build.gradle')
-          s = p.read_text()
-          if re.search(r'targetSdk\s+\d+', s):
-              s = re.sub(r'targetSdk\s+\d+', 'targetSdk 35', s)
-          elif re.search(r'targetSdkVersion\s+\d+', s):
-              s = re.sub(r'targetSdkVersion\s+\d+', 'targetSdkVersion 35', s)
-          else:
-              raise SystemExit('Could not find targetSdk in app/build.gradle')
-          p.write_text(s)
-          print('Updated target SDK to 35')
-          PY
-
-      - name: Build modern Android APK
-        working-directory: Babur-Pashto-Keyboard-Android
+      - name: Build APK
         run: gradle assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: Babur-Pashto-Keyboard-Android-1.2
-          path: Babur-Pashto-Keyboard-Android/app/build/outputs/apk/debug/app-debug.apk
+          name: Babur-Keyboard-V2
+          path: app/build/outputs/apk/debug/app-debug.apk
