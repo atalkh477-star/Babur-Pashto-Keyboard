@@ -237,6 +237,7 @@ public class BaburKeyboardService extends InputMethodService {
         themeIndex = getPrefs().getInt("theme", 0);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_LOCALE);
         root.setPadding(4,3,4,4);
         root.setBackgroundColor(bg());
 
@@ -265,6 +266,7 @@ public class BaburKeyboardService extends InputMethodService {
 
         keyArea = new LinearLayout(this);
         keyArea.setOrientation(LinearLayout.VERTICAL);
+        keyArea.setLayoutDirection((lang.equals("ps") || lang.equals("fa")) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         root.addView(keyArea,new LinearLayout.LayoutParams(-1,0,1));
 
         LinearLayout footer = new LinearLayout(this);
@@ -341,10 +343,12 @@ public class BaburKeyboardService extends InputMethodService {
 private void nextTheme(){themeIndex=(themeIndex+1)%5;getPrefs().edit().putInt("theme",themeIndex).apply();refreshKeys();}
     private void setLang(String l){lang=l;symbols=false;panel="letters";refreshKeys();}
     private void addKeyRow(String[] values,int start,int end,int height){
-        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);
+        LinearLayout row=new LinearLayout(this);
         boolean rightToLeft=(lang.equals("ps")||lang.equals("fa"))&&!symbols;
         row.setLayoutDirection(rightToLeft?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
+        row.setGravity(rightToLeft ? (Gravity.RIGHT | Gravity.CENTER_VERTICAL) : (Gravity.LEFT | Gravity.CENTER_VERTICAL));
         for(int n=0;n<end-start;n++){int i=start+n;final String ch=values[i];Button b=button(ch,false);b.setTextSize(ch.length()>2?16:23);
+            if(rightToLeft){b.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);b.setTextDirection(View.TEXT_DIRECTION_RTL);b.setGravity(Gravity.CENTER);}
             b.setOnClickListener(v->{commit(ch);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(height),1);lp.setMargins(dp(1),dp(2),dp(1),dp(2));row.addView(b,lp);}
         keyArea.addView(row,new LinearLayout.LayoutParams(-1,dp(height+4)));
     }
@@ -357,6 +361,7 @@ private void nextTheme(){themeIndex=(themeIndex+1)%5;getPrefs().edit().putInt("t
         if(panel.equals("harakat")){addScrollableSection(harakat,42);return;}
         if(panel.equals("phrases")){addScrollableSection(arabicWords,52);return;}
         if(panel.equals("dictionary")){showBilingualDictionary();return;}
+        keyArea.setLayoutDirection((lang.equals("ps") || lang.equals("fa")) && !symbols ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         String[] chars=symbols?digits:lang.equals("ps")?pashto:lang.equals("fa")?dari:english;
         int per=lang.equals("en")?10:10;
         for(int i=0;i<chars.length;i+=per)addKeyRow(chars,i,Math.min(i+per,chars.length),43);
