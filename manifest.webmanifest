@@ -1,0 +1,16 @@
+{
+  "name": "Babur Pashto Keyboard",
+  "short_name": "Babur Keyboard",
+  "start_url": "./babur_pashto_keyboard.html",
+  "display": "standalone",
+  "background_color": "#091713",
+  "theme_color": "#071b16",
+  "icons": [
+    {
+      "src": "./babur-keyboard-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
